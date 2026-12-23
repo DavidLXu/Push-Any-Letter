@@ -7,7 +7,16 @@ def group_worker(remote, parent, kwargs, count):
     parent.close()
     envs = []
     try:
-        envs = [OnlineLetterEnv(**kwargs) for _ in range(count)]
+        kwargs = dict(kwargs)
+        variant = kwargs.pop('variant', 'original')
+        if variant == 'dense_t':
+            from .dense_t import DenseTEnv
+            env_class = DenseTEnv
+        elif variant == 'original':
+            env_class = OnlineLetterEnv
+        else:
+            raise ValueError(variant)
+        envs = [env_class(**kwargs) for _ in range(count)]
         remote.send((True, (envs[0].observation_space, envs[0].action_space)))
         while True:
             cmd, payload = remote.recv()
